@@ -49,7 +49,46 @@ m4_ifdef([AM_SILENT_RULES],[AM_SILENT_RULES([yes])],
 [AM_DEFAULT_VERBOSITY=1
 AC_SUBST(AM_DEFAULT_VERBOSITY)])
 
+PKG_CHECK_MODULES([EGL], [egl >= 0.0], [HAVE_EGL=true], [HAVE_EGL=false])
+PKG_CHECK_MODULES([WAYLAND],[wayland-client >= 1.6.0], [HAVE_WAYLAND=true], [HAVE_WAYLAND=false])
+PKG_CHECK_MODULES([WAYLAND_EGL],[wayland-egl >= 0.0.0], [HAVE_WAYLAND_EGL=true], [HAVE_WAYLAND_EGL=false])
+PKG_CHECK_MODULES([XKBCOMMON],[xkbcommon >= 0.5.0], [HAVE_XKB=true], [HAVE_XKB=false])
+AM_CONDITIONAL([HAVE_EGL], [test x$HAVE_EGL = xtrue])
+AM_CONDITIONAL([HAVE_WAYLAND], [test x$HAVE_WAYLAND = xtrue])
+AM_CONDITIONAL([HAVE_WAYLAND_EGL], [test x$HAVE_WAYLAND_EGL = xtrue])
+AM_CONDITIONAL([HAVE_XKB], [test x$HAVE_XKB = xtrue])
 
-AC_CONFIG_FILES([Makefile])
+AC_ARG_ENABLE([essoswesterosfree],
+  [ --enable-essoswesterosfree   Build Essos without Westeros],
+  [ case "${enableval}" in
+    yes) essoswesterosfree=true ;;
+    no)  essoswesterosfree=false ;;
+    *) AC_MSG_ERROR([bad value ${enableval} for --enable-essoswesterosfree]) ;;
+   esac],[essoswesterosfree=false])
+AM_CONDITIONAL([NO_WESTEROS], [test x$essoswesterosfree = xtrue])
+
+AC_ARG_ENABLE([essosresmgrfree],
+  [ --enable-essosresmgrfree   Build Essos without resmgr],
+  [ case "${enableval}" in
+    yes) essosresmgrfree=true ;;
+    no)  essosresmgrfree=false ;;
+    *) AC_MSG_ERROR([bad value ${enableval} for --enable-essosresmgrfree]) ;;
+   esac],[essosresmgrfree=false])
+AM_CONDITIONAL([NO_RESMGR], [test x$essosresmgrfree = xtrue])
+
+LIB_ESSOS_EXTRA_CFLAG=""
+LIB_ESSOS_EXTRA_LIBS=""
+if test "x$essoswesterosfree" != xtrue; then
+  LIB_ESSOS_EXTRA_CFLAGS="-DHAVE_WESTEROS"
+  LIB_ESSOS_EXTRA_LIBS="-lwesteros_gl -lwesteros_simpleshell_client"
+fi
+AC_SUBST(LIB_ESSOS_EXTRA_CFLAGS)
+AC_SUBST(LIB_ESSOS_EXTRA_LIBS)
+
+AC_CONFIG_FILES([Makefile essosrmgr.pc])
+AC_SUBST(HAVE_EGL)
+AC_SUBST(HAVE_WAYLAND)
+AC_SUBST(HAVE_WAYLAND_EGL)
+AC_SUBST(HAVE_XKB)
 AC_OUTPUT
 

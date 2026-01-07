@@ -1,5 +1,8 @@
 #
-# Copyright 2023 Comcast Cable Communications Management, LLC
+# If not stated otherwise in this file or this component's Licenses.txt file the
+# following copyright and licenses apply:
+#
+# Copyright 2017 RDK Management
 #
 # Licensed under the Apache License, Version 2.0 (the "License");
 # you may not use this file except in compliance with the License.
@@ -13,31 +16,42 @@
 # See the License for the specific language governing permissions and
 # limitations under the License.
 #
-# SPDX-License-Identifier: Apache-2.0
-#
-AUTOMAKE_OPTIONS = subdir-objects
 
-SUBDIRS = 
-AM_CXXFLAGS=
-AM_LDFLAGS=
+AUTOMAKE_OPTIONS = subdir-objects
+#ACLOCAL_AMFLAGS = -I .
 
 AM_CFLAGS = $(AM_CXXFLAGS) -Wno-deprecated-declarations
 
+lib_LTLIBRARIES = libessosrmgr.la
+bin_PROGRAMS = essos-sample-resmgr
+BUILT_SOURCES = libessosrmgr.la
+
+pcfiles = essosrmgr.pc
+pkgconfigdir = $(libdir)/pkgconfig
+pkgconfig_DATA = $(pcfiles)
+
+libessosrmgr_la_SOURCES = essos-resmgr.cpp
+libessosrmgr_la_include_HEADERS = essos-resmgr.h
+libessosrmgr_la_includedir = $(includedir)
+
+libessosrmgr_la_CXXFLAGS = $(AM_CXXFLAGS) -I$(top_srcdir)/..
+libessosrmgr_la_LDFLAGS = $(AM_LDFLAGS) -lEGL -ldl -lpthread
+
 bin_PROGRAMS = ermgr
-
 ermgr_SOURCES = ermgr.cpp
-
 ermgr_LDFLAGS= \
    $(AM_LDFLAGS) \
    -lessosrmgr
 
-distcleancheck_listfiles = *-libtool
+
+DISTCLEANFILES = $(pcinfiles:.in=)
+EXTRA_DIST = $(pcinfiles)
 
 ## IPK Generation Support
 IPK_GEN_PATH = $(abs_top_builddir)/ipk
 IPK_GEN_STAGING_DIR=$(abs_top_builddir)/staging_dir
-IPK_GEN_INPUT  = debian-binary control.tar.gz data.tar.gz
-IPK_GEN_OUTPUT = ermgr.ipk
+IPK_GEN_INPUT = debian-binary control.tar.gz data.tar.gz
+IPK_GEN_OUTPUT = rcmodule.ipk
 
 package_ipk:
 	@echo "Generating IPK Package"
@@ -50,3 +64,4 @@ package_ipk:
 	rm -rf ${abs_top_builddir}/staging_dir
 	rm -rf $(abs_top_builddir)/ipk/control.tar.gz
 	rm -rf $(abs_top_builddir)/ipk/data.tar.gz
+	
