@@ -23,6 +23,7 @@
 #include <algorithm>
 #include <map>
 #include <string>
+#include <new>
 #include <signal.h>
 
 #define ESSRMGR_SERVER_NAME "resource"
@@ -2833,9 +2834,11 @@ EssRMgr* EssRMgrCreate()
       gLogLevel= atoi( env );
    }
 
-   rm= (EssRMgr*)calloc( 1, sizeof(EssRMgr) );
+   rm= new (std::nothrow) EssRMgr;
    if ( rm )
    {
+      rm->conn = nullptr;
+      rm->nextRequestId = 0;
       pthread_mutex_init( &rm->mutex, 0 );
       rm->conn= essRMCreateClientConnection( rm );
       if ( !rm->conn )
@@ -2843,7 +2846,6 @@ EssRMgr* EssRMgrCreate()
          ERROR("essRMCreateClientConnection failed to create connection");
          goto exit;
       }
-      rm->requests= std::vector<EssRMgrRequestInfo*>();
       error= false;
    }
 
@@ -2878,7 +2880,7 @@ void EssRMgrDestroy( EssRMgr *rm )
       }
 
       pthread_mutex_destroy( &rm->mutex );
-      free( rm );
+      delete rm;
    }
 }
 
