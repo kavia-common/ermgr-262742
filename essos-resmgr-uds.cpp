@@ -71,6 +71,7 @@ typedef struct _EssRMgrResource
    int priorityOwner;
    int usageOwner;
    int pendingNtfyIdx;
+   bool revokePending;
    EssRMgrUsageInfo usageInfo;
 } EssRMgrResource;
 
@@ -589,6 +590,7 @@ static void essRMReleaseConnectionResources( EssRMgrResourceConnection *conn )
          state->base.videoDecoder[i].connOwner= 0;
          state->base.videoDecoder[i].priorityOwner= 0;
          state->base.videoDecoder[i].usageOwner= 0;
+         state->base.videoDecoder[i].revokePending= false;
          state->base.videoDecoder[i].state= EssRMgrRes_idle;
       }
    }
@@ -602,6 +604,7 @@ static void essRMReleaseConnectionResources( EssRMgrResourceConnection *conn )
          state->base.audioDecoder[i].connOwner= 0;
          state->base.audioDecoder[i].priorityOwner= 0;
          state->base.audioDecoder[i].usageOwner= 0;
+         state->base.audioDecoder[i].revokePending= false;
          state->base.audioDecoder[i].state= EssRMgrRes_idle;
       }
    }
@@ -615,6 +618,7 @@ static void essRMReleaseConnectionResources( EssRMgrResourceConnection *conn )
          state->base.frontEnd[i].connOwner= 0;
          state->base.frontEnd[i].priorityOwner= 0;
          state->base.frontEnd[i].usageOwner= 0;
+         state->base.frontEnd[i].revokePending= false;
          state->base.frontEnd[i].state= EssRMgrRes_idle;
       }
    }
@@ -628,6 +632,7 @@ static void essRMReleaseConnectionResources( EssRMgrResourceConnection *conn )
          state->base.svpAlloc[i].connOwner= 0;
          state->base.svpAlloc[i].priorityOwner= 0;
          state->base.svpAlloc[i].usageOwner= 0;
+         state->base.svpAlloc[i].revokePending= false;
          state->base.svpAlloc[i].state= EssRMgrRes_idle;
       }
    }
@@ -3899,6 +3904,7 @@ static void essRMReleaseResource( EssRMgrResourceConnection *conn, int type, int
                res[id].connOwner= 0;
                res[id].priorityOwner= 0;
                res[id].usageOwner= 0;
+               res[id].revokePending= false;
                res[id].state= EssRMgrRes_idle;
 
                if ( res[id].pendingNtfyIdx >= 0 )
@@ -4720,7 +4726,19 @@ static bool essRMRevokeResource( EssRMgrResourceConnection *conn, int type, int 
       // preempt current owner
       DEBUG("preempting conn %p to revoke res type %d id %d", connPreempt, type, id );
 
-      result= essRMSendResRevoke( connPreempt, type, id );
+      if ( res[id].revokePending )
+      {
+         DEBUG("revoke already pending for res type %d id %d, skipping redundant message.", type, id);
+         result= true;
+      }
+      else
+      {
+         result= essRMSendResRevoke( connPreempt, type, id );
+         if ( result )
+         {
+            res[id].revokePending= true;
+         }
+      }
       if ( result && wait )
       {
          EssRMgrResourceServerCtx *server= conn->server;
